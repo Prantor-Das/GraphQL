@@ -100,13 +100,11 @@ const mutation = new GraphQLObjectType({
       args: {
         id: { type: new GraphQLNonNull(GraphQLID) },
       },
-      resolve(parent, args) {
-        Project.find({ clientId: args.id }).then((projects) => {
-          projects.forEach((project) => {
-            project.deleteOne();
-          });
-        });
-        return Client.findByIdAndRemove(args.id);
+      async resolve(parent, args) {
+        // First find and delete associated projects
+        await Project.deleteMany({ clientId: args.id });
+        // Then delete and return the client
+        return Client.findByIdAndDelete(args.id);
       },
     },
     // Add a project
@@ -145,7 +143,7 @@ const mutation = new GraphQLObjectType({
         id: { type: new GraphQLNonNull(GraphQLID) },
       },
       resolve(parent, args) {
-        return Project.findByIdAndRemove(args.id);
+        return Project.findByIdAndDelete(args.id);
       },
     },
     // Update a project

@@ -1,18 +1,38 @@
+import { Suspense, lazy } from 'react';
 import Clients from '../components/Clients';
 import Projects from '../components/Projects';
-import AddClientModal from '../components/AddClientModal';
-import AddProjectModal from '../components/AddProjectModal';
+
+// Lazy load modal components since they're not immediately needed
+const AddClientModal = lazy(() => import('../components/AddClientModal'));
+const AddProjectModal = lazy(() => import('../components/AddProjectModal'));
 
 export default function Home() {
   return (
-    <>
-      <div className='d-flex gap-3 mb-4'>
-        <AddClientModal />
-        <AddProjectModal />
+    <div className='container-fluid px-3'>
+      <div className='row mb-4'>
+        <div className='col-12'>
+          <div className='d-flex flex-column flex-sm-row gap-3 justify-content-start'>
+            <Suspense fallback={<div className="btn btn-secondary disabled">Loading...</div>}>
+              <AddClientModal />
+              <AddProjectModal />
+            </Suspense>
+          </div>
+        </div>
       </div>
-      <Projects />
-      <hr />
-      <Clients />
-    </>
+      
+      <div className='row'>
+        <div className='col-12'>
+          <Projects />
+        </div>
+      </div>
+      
+      <hr className='my-4' />
+      
+      <div className='row'>
+        <div className='col-12'>
+          <Clients />
+        </div>
+      </div>
+    </div>
   );
 }

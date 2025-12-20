@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { FaList } from 'react-icons/fa';
 import { useMutation, useQuery } from '@apollo/client/react';
 import { ADD_PROJECT } from '../mutations/projectMutations';
 import { GET_PROJECTS } from '../queries/projectQueries';
 import { GET_CLIENTS } from '../queries/clientQueries';
+import { loadBootstrap } from '../utils/loadBootstrap';
 
 export default function AddProjectModal() {
   const [name, setName] = useState('');
@@ -11,15 +12,24 @@ export default function AddProjectModal() {
   const [clientId, setClientId] = useState('');
   const [status, setStatus] = useState('new');
 
+  useEffect(() => {
+    loadBootstrap();
+  }, []);
+
   const [addProject] = useMutation(ADD_PROJECT, {
-    variables: { name, description, clientId, status },
     update(cache, { data: { addProject } }) {
-      const { projects } = cache.readQuery({ query: GET_PROJECTS });
-      cache.writeQuery({
-        query: GET_PROJECTS,
-        data: { projects: [...projects, addProject] },
-      });
+      try {
+        const { projects } = cache.readQuery({ query: GET_PROJECTS });
+        cache.writeQuery({
+          query: GET_PROJECTS,
+          data: { projects: [...projects, addProject] },
+        });
+      } catch (error) {
+        console.error('Error updating cache:', error);
+        // If cache update fails, just refetch the queries
+      }
     },
+    refetchQueries: [{ query: GET_PROJECTS }],
   });
 
   // Get Clients for select
@@ -28,11 +38,13 @@ export default function AddProjectModal() {
   const onSubmit = (e) => {
     e.preventDefault();
 
-    if (name === '' || description === '' || status === '') {
+    if (name === '' || description === '' || clientId === '') {
       return alert('Please fill in all fields');
     }
 
-    addProject(name, description, clientId, status);
+    addProject({
+      variables: { name, description, clientId, status }
+    });
 
     setName('');
     setDescription('');
@@ -49,14 +61,12 @@ export default function AddProjectModal() {
         <>
           <button
             type='button'
-            className='btn btn-primary'
+            className='btn btn-primary d-flex align-items-center'
             data-bs-toggle='modal'
             data-bs-target='#addProjectModal'
           >
-            <div className='d-flex align-items-center'>
-              <FaList className='icon' />
-              <div>New Project</div>
-            </div>
+            <FaList className='me-2' />
+            <span className='d-none d-sm-inline'>New Project</span>
           </button>
 
           <div
@@ -65,7 +75,7 @@ export default function AddProjectModal() {
             aria-labelledby='addProjectModalLabel'
             aria-hidden='true'
           >
-            <div className='modal-dialog'>
+            <div className='modal-dialog modal-dialog-centered'>
               <div className='modal-content'>
                 <div className='modal-header'>
                   <h5 className='modal-title' id='addProjectModalLabel'>
@@ -88,6 +98,7 @@ export default function AddProjectModal() {
                         id='name'
                         value={name}
                         onChange={(e) => setName(e.target.value)}
+                        required
                       />
                     </div>
                     <div className='mb-3'>
@@ -95,8 +106,10 @@ export default function AddProjectModal() {
                       <textarea
                         className='form-control'
                         id='description'
+                        rows='3'
                         value={description}
                         onChange={(e) => setDescription(e.target.value)}
+                        required
                       ></textarea>
                     </div>
                     <div className='mb-3'>
@@ -120,6 +133,7 @@ export default function AddProjectModal() {
                         className='form-select'
                         value={clientId}
                         onChange={(e) => setClientId(e.target.value)}
+                        required
                       >
                         <option value=''>Select Client</option>
                         {data.clients.map((client) => (
@@ -130,13 +144,22 @@ export default function AddProjectModal() {
                       </select>
                     </div>
 
-                    <button
-                      type='submit'
-                      data-bs-dismiss='modal'
-                      className='btn btn-primary'
-                    >
-                      Submit
-                    </button>
+                    <div className='d-flex justify-content-end gap-2'>
+                      <button
+                        type='button'
+                        className='btn btn-outline-secondary'
+                        data-bs-dismiss='modal'
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type='submit'
+                        data-bs-dismiss='modal'
+                        className='btn btn-primary'
+                      >
+                        Add Project
+                      </button>
+                    </div>
                   </form>
                 </div>
               </div>

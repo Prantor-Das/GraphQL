@@ -1,24 +1,33 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { FaUser } from 'react-icons/fa';
 import { useMutation } from '@apollo/client/react';
 import { ADD_CLIENT } from '../mutations/clientMutations';
 import { GET_CLIENTS } from '../queries/clientQueries';
+import { loadBootstrap } from '../utils/loadBootstrap';
 
 export default function AddClientModal() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
 
-  const [addClient] = useMutation(ADD_CLIENT, {
-    variables: { name, email, phone },
-    update(cache, { data: { addClient } }) {
-      const { clients } = cache.readQuery({ query: GET_CLIENTS });
+  useEffect(() => {
+    loadBootstrap();
+  }, []);
 
-      cache.writeQuery({
-        query: GET_CLIENTS,
-        data: { clients: [...clients, addClient] },
-      });
+  const [addClient] = useMutation(ADD_CLIENT, {
+    update(cache, { data: { addClient } }) {
+      try {
+        const { clients } = cache.readQuery({ query: GET_CLIENTS });
+        cache.writeQuery({
+          query: GET_CLIENTS,
+          data: { clients: [...clients, addClient] },
+        });
+      } catch (error) {
+        console.error('Error updating cache:', error);
+        // If cache update fails, just refetch the queries
+      }
     },
+    refetchQueries: [{ query: GET_CLIENTS }],
   });
 
   const onSubmit = (e) => {
@@ -28,7 +37,9 @@ export default function AddClientModal() {
       return alert('Please fill in all fields');
     }
 
-    addClient(name, email, phone);
+    addClient({
+      variables: { name, email, phone }
+    });
 
     setName('');
     setEmail('');
@@ -39,14 +50,12 @@ export default function AddClientModal() {
     <>
       <button
         type='button'
-        className='btn btn-secondary'
+        className='btn btn-secondary d-flex align-items-center'
         data-bs-toggle='modal'
         data-bs-target='#addClientModal'
       >
-        <div className='d-flex align-items-center'>
-          <FaUser className='icon' />
-          <div>Add Client</div>
-        </div>
+        <FaUser className='me-2' />
+        <span className='d-none d-sm-inline'>Add Client</span>
       </button>
 
       <div
@@ -55,7 +64,7 @@ export default function AddClientModal() {
         aria-labelledby='addClientModalLabel'
         aria-hidden='true'
       >
-        <div className='modal-dialog'>
+        <div className='modal-dialog modal-dialog-centered'>
           <div className='modal-content'>
             <div className='modal-header'>
               <h5 className='modal-title' id='addClientModalLabel'>
@@ -78,6 +87,7 @@ export default function AddClientModal() {
                     id='name'
                     value={name}
                     onChange={(e) => setName(e.target.value)}
+                    required
                   />
                 </div>
                 <div className='mb-3'>
@@ -88,6 +98,7 @@ export default function AddClientModal() {
                     id='email'
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
+                    required
                   />
                 </div>
                 <div className='mb-3'>
@@ -98,16 +109,26 @@ export default function AddClientModal() {
                     id='phone'
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
+                    required
                   />
                 </div>
 
-                <button
-                  type='submit'
-                  data-bs-dismiss='modal'
-                  className='btn btn-secondary'
-                >
-                  Submit
-                </button>
+                <div className='d-flex justify-content-end gap-2'>
+                  <button
+                    type='button'
+                    className='btn btn-outline-secondary'
+                    data-bs-dismiss='modal'
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type='submit'
+                    data-bs-dismiss='modal'
+                    className='btn btn-primary'
+                  >
+                    Add Client
+                  </button>
+                </div>
               </form>
             </div>
           </div>
